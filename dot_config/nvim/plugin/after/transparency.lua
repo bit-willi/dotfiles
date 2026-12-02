@@ -7,24 +7,27 @@ local function make_transparent(name)
 	end
 end
 
--- Foot includes Omarchy's currently-selected theme palette.  Reading it here
--- means the small pieces of editor chrome follow the terminal's ANSI slots,
--- while the colorscheme remains the fallback if the palette is unavailable.
+-- Omarchy publishes its currently-selected ANSI palette for all of its apps.
+-- Reading that shared theme data keeps the editor chrome in sync with pOS's
+-- terminal, irrespective of which terminal backend happens to be running.
+-- The colorscheme remains the fallback if the shared palette is unavailable.
 local function terminal_ansi()
   local palette = {}
-  local path = vim.fn.expand("~/.local/state/omarchy/current/theme/foot.ini")
+  local path = vim.fn.expand("~/.local/state/omarchy/current/theme/pi.json")
   local ok, lines = pcall(vim.fn.readfile, path)
   if not ok then
     return palette
   end
 
-  for _, line in ipairs(lines) do
-    local kind, index, color = line:match("^(regular)([0-7])=([%x]+)$")
-    if not kind then
-      kind, index, color = line:match("^(bright)([0-7])=([%x]+)$")
-    end
-    if kind and color:match("^%x%x%x%x%x%x$") then
-      palette[(kind == "regular" and 0 or 8) + tonumber(index)] = "#" .. color
+  local decoded, theme = pcall(vim.json.decode, table.concat(lines, "\n"))
+  if not decoded or type(theme.vars) ~= "table" then
+    return palette
+  end
+
+  for index = 0, 15 do
+    local color = theme.vars["color" .. index]
+    if type(color) == "string" and color:match("^#%x%x%x%x%x%x$") then
+      palette[index] = color
     end
   end
 

@@ -80,13 +80,16 @@ local function apply_terminal_chrome()
   -- The terminal background is the only background that should show through
   -- this chrome. Keep the mode information as an ANSI foreground colour,
   -- rather than repainting the line or bar with the colorscheme's palette.
-  for _, name in ipairs({ "CursorLine", "StatusLine", "StatusLineNC" }) do
+  for _, name in ipairs({ "StatusLine", "StatusLineNC" }) do
     local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = name, link = false })
     if ok then
       hl.bg = nil
       vim.api.nvim_set_hl(0, name, hl)
     end
   end
+  set_highlight("CursorLine", { clear_background = true, underline = true, sp = ansi[8] })
+  set_highlight("CursorLineNr", { clear_background = true, fg = ansi[4], bold = true })
+  set_highlight("CursorLineSign", { clear_background = true, fg = ansi[4] })
 
   local mode_colors = {
     normal = 4,

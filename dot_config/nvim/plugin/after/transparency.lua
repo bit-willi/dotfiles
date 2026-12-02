@@ -34,26 +34,22 @@ local function terminal_ansi()
   return palette
 end
 
-local function set_background(name, color)
-  if not color then
-    return
-  end
-  local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = name, link = false })
-  if ok then
-    hl.bg = color
-    vim.api.nvim_set_hl(0, name, hl)
-  end
-end
-
 local function apply_terminal_chrome()
   local ansi = terminal_ansi()
   if not (ansi[0] and ansi[8]) then
     return
   end
 
-  set_background("CursorLine", ansi[8])
-  set_background("StatusLine", ansi[8])
-  set_background("StatusLineNC", ansi[8])
+  -- The terminal background is the only background that should show through
+  -- this chrome. Keep the mode information as an ANSI foreground colour,
+  -- rather than repainting the line or bar with the colorscheme's palette.
+  for _, name in ipairs({ "CursorLine", "StatusLine", "StatusLineNC" }) do
+    local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = name, link = false })
+    if ok then
+      hl.bg = nil
+      vim.api.nvim_set_hl(0, name, hl)
+    end
+  end
 
   local mode_colors = {
     normal = 4,
@@ -70,8 +66,8 @@ local function apply_terminal_chrome()
       local name = "lualine_a_" .. mode
       local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = name, link = false })
       if ok then
-        hl.bg = color
-        hl.fg = ansi[0]
+        hl.bg = nil
+        hl.fg = color
         vim.api.nvim_set_hl(0, name, hl)
       end
     end
